@@ -286,24 +286,42 @@ button svg {
 }
 
 .calc.duo {
-  /* Colours sampled from the Duo Calculator: flat keys rather than gradients */
-  --orange: #f19837;
-  --orange-dark: #f19837;
-  --orange-press: #f9c995;
+  /* Colours sampled from the Duo Calculator: flat keys rather than gradients. Its screenshots
+     are Display P3, so the oranges are given in P3 (as sRGB numbers they come out dull). */
+  --orange: color(display-p3 0.945 0.596 0.216);
+  --orange-dark: var(--orange);
+  --orange-press: color(display-p3 0.976 0.788 0.584);
   --fn: #616161;
   --fn-dark: #616161;
   --num: #353535;
   --num-dark: #353535;
   --top: #1f1f1f;
-  --rim: rgba(255, 255, 255, 0.07);
+  /* Light along the top and bottom edges of each key, fading out towards the sides */
+  --edge: rgba(255, 255, 255, 0.23);
+  --glow: rgba(255, 255, 255, 0.1);
 }
+.calc.duo .key.op {
+  --edge: color(display-p3 1 0.97 0.31 / 0.4);
+  --glow: color(display-p3 1 0.97 0.31 / 0.1);
+  color: color(display-p3 1 1 0.95);
+}
+
+/* The Duo's own glyphs, drawn in points at the size Apple uses on a 78.8pt key. In the keypad
+   --u is a key height / 84.25, so 78.8pt is 84.25 of them; on the round buttons it's 48 / 44. */
+.duo-glyph { display: none; }
+.calc.duo button svg { display: none; }
+.calc.duo button .duo-glyph { display: block; }
+.calc.duo .key .duo-glyph { --w: 42.77; --h: 42.77; transform: none; }
+.calc.duo .round .duo-glyph { --w: 44; --h: 44; }
+.calc.duo .key.num:not([data-key="negate"]), .calc.duo .key.fn[data-key="clear"] { padding-bottom: 0; }
 
 .calc.duo .round {
   top: var(--d-round-top);
   width: var(--d-round);
   height: var(--d-round);
   --u: calc(var(--d-round) / 44);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), inset 0 0 0 1px var(--rim);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 -1px 0 var(--edge),
+              inset 0 5px 6px -4px var(--glow), inset 0 -5px 6px -4px var(--glow);
 }
 .calc.duo .round.history { left: var(--d-round-left); }
 .calc.duo .round.mode { right: var(--d-round-right); }
@@ -325,7 +343,8 @@ button svg {
 .calc.duo .key {
   height: var(--d-key-h);
   border-radius: 999px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), inset 0 0 0 1px var(--rim);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 -1px 0 var(--edge),
+              inset 0 5px 6px -4px var(--glow), inset 0 -5px 6px -4px var(--glow);
 }
 
 .calc.duo .expr {

@@ -79,7 +79,7 @@ No specks means the screen already shows your force number, or the number needed
 ## Good to know
 
 - Turned sideways, it switches to the wide landscape layout the real app uses, with the same keys, specks and gestures.
-- On the iPhone Duo it uses the Duo Calculator's own 5 × 4 layouts, folded or unfolded, upright or sideways. It re-fits as you fold, unfold or rotate, and keeps the sum and any force in progress, so you can open the phone mid-routine. If the wrong layout shows, add `?screen=cover`, `?screen=inner` or `?screen=iphone` to the link once (`?screen=auto` undoes it). If the keypad sits a little high or low, `?lift=-6` moves it up 6 points (`?lift=0` resets).
+- On the iPhone Duo it uses the Duo Calculator's own 5 × 4 layouts, folded or unfolded, upright or sideways. It re-fits as you fold, unfold or rotate, and keeps the sum and any force in progress, so you can open the phone mid-routine. One difference can't be removed: folded, or unfolded and sideways, iOS puts a web app's status bar down the right-hand side, while Apple's own Calculator has it along the top. Folded and upright, the number stops short of that bar. If the wrong layout shows, add `?screen=cover`, `?screen=inner` or `?screen=iphone` to the link once (`?screen=auto` undoes it). If the keypad sits a little high or low, `?lift=-6` moves it up 6 points (`?lift=0` resets).
 - You can preset the number from an iOS Shortcut by opening your version's link with `?t=1234` on the end, for example `https://calcdm.com/uk/?t=1234`.
 - Tested on an iPhone 14 Pro and an iPhone 15 Pro Max. Sizes scale with screen width, so other modern iPhones should work, but haven't all been checked.
 
@@ -105,6 +105,6 @@ Static files, no build step.
 - `index.html`: markup, with the operator and icon glyphs as inline SVG sized to the reference
 - `style.css`: all geometry as multiples of `--u`, one point on a 393pt-wide screen, anchored to the safe areas
 - `app.js`: calculator engine and force logic. The number and date format comes from the path (`/us`, `/uk`, `/eu`).
-- iPhone Duo: `layout()` in `app.js` picks a Duo layout when the physical screen is Duo-shaped (under 1.6:1) and sets its sizes as `--d-*` variables, used by the `.calc.duo` rules at the end of `style.css`. Ordinary iPhones never get the `.duo` class, so they use the stylesheet layout unchanged.
+- iPhone Duo: `layout()` in `app.js` picks a Duo layout when the physical screen is Duo-shaped (under 1.6:1) and sets its sizes as `--d-*` variables, used by the `.calc.duo` rules at the end of `style.css`. Ordinary iPhones never get the `.duo` class, so they use the stylesheet layout unchanged. The Duo has its own glyphs (`.duo-glyph` in `index.html`), traced from its iOS 27 Calculator. Its screenshots are Display P3, so give sampled colours as `color(display-p3 …)`.
 - `manifest.webmanifest`, `sw.js`: Home Screen install and offline cache
 - `netlify.toml`: serves the same files at `/us/`, `/uk/` and `/eu/`

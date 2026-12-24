@@ -14,7 +14,7 @@
   const negateKey = document.querySelector('[data-key="negate"]');
   const historyBtn = document.getElementById('historyBtn');
   const modeBtn = document.getElementById('modeBtn');
-  const minuteHand = document.getElementById('minuteHand');
+  const minuteHands = document.querySelectorAll('.minute-hand');   // iPhone and Duo clocks
   const decimalKey = document.querySelector('[data-key="."]');
   const percentKey = document.querySelector('[data-key="percent"]');
   const digitKeys = Array.from(document.querySelectorAll('.key.num')).filter((k) => /^\d$/.test(k.dataset.key));
@@ -445,11 +445,14 @@
   //   9 o'clock  target set (and while digits are still being fed)
   //   6 o'clock  all delta digits entered, ready for =
   function showTell() {
-    let x2 = 17, y2 = 12;                                   // 3 o'clock
-    if (secret.armed && secret.idx >= secret.seq.length) { x2 = 12; y2 = 17; }   // 6 o'clock
-    else if (secret.target !== null) { x2 = 7; y2 = 12; }  // 9 o'clock
-    minuteHand.setAttribute('x2', String(x2));
-    minuteHand.setAttribute('y2', String(y2));
+    let dx = 1, dy = 0;                                      // 3 o'clock
+    if (secret.armed && secret.idx >= secret.seq.length) { dx = 0; dy = 1; }   // 6 o'clock
+    else if (secret.target !== null) dx = -1;                // 9 o'clock
+    minuteHands.forEach((hand) => {
+      const len = parseFloat(hand.dataset.len);
+      hand.setAttribute('x2', String(parseFloat(hand.getAttribute('x1')) + dx * len));
+      hand.setAttribute('y2', String(parseFloat(hand.getAttribute('y1')) + dy * len));
+    });
     updateHints();
   }
 
@@ -955,13 +958,18 @@
   const DUO = {
     // ref: screen size the numbers were measured at, in points. side: left/right keypad margin.
     // keyH: key height ('circle' = as tall as wide). font: big number size.
-    // textGap: big number baseline to keypad. rightBtn: right edge to calculator button.
-    coverPortrait: { ref: [466, 678], side: [16, 16], gap: [10, 10], keyH: 'circle', font: 72, textGap: 24, rightBtn: 104 },
-    coverLandscape: { ref: [678, 466], side: [13.7, 97.3], gap: [10, 10], keyH: 46, font: 47.7, textGap: 16.3, rightBtn: 104 },
-    innerPortrait: { ref: [669, 951], side: [24, 24], gap: [10, 10], keyH: 92.7, font: 111.6, textGap: 36, rightBtn: 20 },
+    // textGap: big number baseline to keypad. sumGap: grey sum's baseline to the big number's.
+    // rightBtn: right edge to calculator button.
+    // Folded and upright, iOS runs a web app's status bar down the top of the right-hand side
+    // (the real app gets it along the top, through a setting only native apps have). The keypad
+    // sits below it, so it keeps the real app's full width. The number and the sum are level
+    // with it, so they stop short of it (textClearsBar).
+    coverPortrait: { ref: [466, 678], side: [16, 16], gap: [10, 10], keyH: 'circle', font: 73.2, textGap: 25.5, sumGap: 81.3, rightBtn: 104, fullWidthKeypad: true, textClearsBar: true },
+    coverLandscape: { ref: [678, 466], side: [13.7, 97.3], gap: [10, 10], keyH: 46, font: 47.7, textGap: 16.3, sumGap: 53.4, rightBtn: 104 },
+    innerPortrait: { ref: [669, 951], side: [24, 24], gap: [10, 10], keyH: 92.7, font: 111.6, textGap: 36, sumGap: 124.9, rightBtn: 20 },
     // Sideways and unfolded, the status bar only takes the top-right corner (iOS reports it as
     // a right inset), so the keypad still runs the full width, as in the real app.
-    innerLandscape: { ref: [951, 669], side: [24, 24], gap: [12, 12], keyH: 61.3, font: 75, textGap: 24.7, rightBtn: 20, fullWidthKeypad: true },
+    innerLandscape: { ref: [951, 669], side: [24, 24], gap: [12, 12], keyH: 61.3, font: 74, textGap: 25.6, sumGap: 78, rightBtn: 20, fullWidthKeypad: true },
   };
   const COVER_MAX_SHORT_SIDE = 560;   // cover screen ~466pt across, inner ~669pt
   const DUO_MAX_RATIO = 1.6;          // iPhones are 1.78 (SE) to 2.17; the Duo's screens ~1.45
@@ -1013,10 +1021,12 @@
     const kpTop = H - bottom - (4 * keyH + 3 * gapY) + lift;
     const font = m.font * sy;
     const dispTop = kpTop - m.textGap * sy - BASELINE * font;
-    const exprFont = 0.42 * font;
+    const exprFont = 0.424 * font;
+    const clearOfBar = (edge, inset) => (m.textClearsBar ? Math.max(edge, inset + Math.min(...m.side)) : edge);
     return {
       keyW, keyH, gapX, gapY, kpLeft: left, kpTop, kpWidth: W - left - right,
-      font, dispTop, exprFont, exprTop: dispTop - 0.2 * font - exprFont,
+      textLeft: clearOfBar(left, safe.left), textRight: clearOfBar(right, safe.right),
+      font, dispTop, exprFont, exprTop: dispTop + BASELINE * (font - exprFont) - m.sumGap * sy,
       // Sideways on the unfolded Duo the status bar is reported as a right inset, which already
       // moves the right button clear of it, so the buttons stay at the top as in the real app.
       round: 48,
@@ -1042,7 +1052,7 @@
         '--d-kp-left': px(g.kpLeft), '--d-kp-top': px(g.kpTop), '--d-kp-width': px(g.kpWidth),
         '--d-disp-font': px(g.font), '--d-disp-top': px(g.dispTop),
         '--d-expr-font': px(g.exprFont), '--d-expr-top': px(g.exprTop),
-        '--d-text-left': px(g.kpLeft), '--d-text-right': px(W - g.kpLeft - g.kpWidth),
+        '--d-text-left': px(g.textLeft), '--d-text-right': px(g.textRight),
         '--d-round': px(g.round), '--d-round-top': px(g.roundTop),
         '--d-round-left': px(g.roundLeft), '--d-round-right': px(g.roundRight),
       };
