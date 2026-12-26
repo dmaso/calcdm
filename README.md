@@ -62,11 +62,23 @@ No specks means the screen already shows your force number, or the number needed
 
 4. **Press =.** The result is your force number.
 
+## Force the date and time
+
+Start with a clear display and use the **calculator icon** at the top right. To add 1 to 9 minutes, type that digit first.
+
+- **Tap** for [Sum Duo](https://www.thejerx.com/blog/2026/12/23/sum-duo). Cover the display and enter your number. Have the other person press `+`, enter their number and press `=`. Uncover the display to show the total and the addition above it.
+- **Hold** for the classic force. After about 0.7 seconds the display clears and the clock hand points to 9. Let go and [perform the force](#perform-the-force) as usual.
+
+For example, to force the time two minutes from now with Sum Duo, type `2` and tap the calculator icon. Hold the decimal key to check the saved number.
+
 ## Quick reference
 
 | Do this | It does |
 | --- | --- |
-| Type a number, tap the clock | Saves the force number (clock at 9) |
+| Tap the calculator icon | Saves the date and time for Sum Duo |
+| Hold the calculator icon | Saves the date and time for the classic force |
+| Type a number, tap `+/−` | Saves that number for Sum Duo |
+| Type a number, tap the clock | Saves that number for the classic force |
 | Hold the decimal key | Peeks at the saved number |
 | Hold delete | Full reset, clears the saved number (clock at 3) |
 | Hold % | Hides or shows the specks |
@@ -86,6 +98,7 @@ No specks means the screen already shows your force number, or the number needed
 ## Credits
 
 - Original app by [Dave Mason](https://github.com/dmaso).
+- Sum Duo by Mark Lemon, brought to CalcDM by Demian Max and Dave Mason.
 - One-tap setup, the peek and reset gestures, the digit-count dot, the lit keys, making every key enter the next digit during the force, showing whether to add or subtract, and the landscape layout, by [Demian Max](https://github.com/100ratings/sumduo).
 - US English version and instructions by [Andy](https://github.com/andyjermann/sumduo).
 - European number format by [Groschenroman](https://github.com/Groschenroman/calcdm).
