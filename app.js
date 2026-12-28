@@ -70,7 +70,7 @@
   // ---------- Secret force state ----------
   const secret = {
     target: null,   // number, or null
-    mode: null,     // 'classic' (clock) or 'new' (calculator icon)
+    mode: null,     // 'classic' (drumming) or 'new' (Sum Duo)
     armed: false,
     started: false,
     seq: '',        // characters to feed, e.g. "1234" or "12.5"
@@ -706,6 +706,7 @@
     activePointers.clear();
     forcedDigitPointers.clear();
     clearForcedFeedback();
+    clearDatePress();
   });
 
   // ---------- Events ----------
@@ -861,27 +862,6 @@
     if (Math.abs(dx) > 30 && Math.abs(dy) < 50) backspace();
   });
 
-  // Long-press helper for the two round buttons.
-  function longPress(btn, onFire, onRelease) {
-    let timer = null;
-    let fired = false;
-    btn.addEventListener('pointerdown', () => {
-      btn.classList.add('pressed');
-      fired = false;
-      timer = setTimeout(() => { fired = true; onFire(); }, LONG_PRESS_MS);
-    });
-    const end = () => {
-      btn.classList.remove('pressed');
-      clearTimeout(timer); timer = null;
-      if (fired && onRelease) onRelease();
-      fired = false;
-    };
-    btn.addEventListener('pointerup', end);
-    btn.addEventListener('pointercancel', end);
-    btn.addEventListener('pointerleave', end);
-    btn.addEventListener('contextmenu', (e) => e.preventDefault());
-  }
-
   function configureTargetFromScreen(mode) {
     if (secret.armed || newTrick.active || newTrick.ready) return false;
     const v = currentValue();
@@ -891,8 +871,12 @@
     return true;
   }
 
-  function configureDateTimeTarget() {
-    if (secret.armed || newTrick.active || newTrick.ready || pending()) return false;
+  function sumInProgress() {
+    return pending() || secret.armed || newTrick.active || newTrick.ready;
+  }
+
+  function configureDateTimeTarget(mode) {
+    if (sumInProgress()) return false;
 
     let minutesAhead = 0;
     if (entry !== null) {
@@ -913,31 +897,54 @@
     const withoutYear = `${dayMonth}${hour}${minute}`;
     const target = Number(withYear.length <= 9 ? withYear : withoutYear);
 
-    setTarget(target, 'classic');
+    setTarget(target, mode);
     resetAll();
     return true;
   }
 
-  // Clock selects the classic force directly; the calculator icon sets a date/time
-  // target for the same force. The new + trick remains selected with the +/- key.
-  let topPointerHandled = false;
-  const configureFromPointer = (mode) => {
-    topPointerHandled = true;
-    configureTargetFromScreen(mode);
-    setTimeout(() => { topPointerHandled = false; }, 500);
-  };
-  const configureDateTimeFromPointer = () => {
-    topPointerHandled = true;
-    configureDateTimeTarget();
-    setTimeout(() => { topPointerHandled = false; }, 500);
-  };
-  historyBtn.addEventListener('pointerdown', () => configureFromPointer('classic'));
-  modeBtn.addEventListener('pointerdown', configureDateTimeFromPointer);
-  historyBtn.addEventListener('click', () => { if (!topPointerHandled) configureTargetFromScreen('classic'); });
-  modeBtn.addEventListener('click', () => { if (!topPointerHandled) configureDateTimeTarget(); });
+  // The clock saves a classic number. The +/- key saves a Sum Duo number.
+  historyBtn.addEventListener('pointerdown', () => configureTargetFromScreen('classic'));
   negateKey.addEventListener('pointerdown', () => {
     negateConfigActive = configureTargetFromScreen('new');
   });
+
+  // Keep the minutes on screen until we know which gesture was used. A hold
+  // consumes the press so releasing it can't replace the classic target.
+  let datePointerId = null;
+  let dateHoldTimer = null;
+  modeBtn.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || datePointerId !== null || sumInProgress()) return;
+    datePointerId = e.pointerId;
+    modeBtn.classList.add('pressed');
+    dateHoldTimer = setTimeout(() => {
+      dateHoldTimer = null;
+      configureDateTimeTarget('classic');
+    }, LONG_PRESS_MS);
+  });
+  function clearDatePress() {
+    clearTimeout(dateHoldTimer);
+    dateHoldTimer = null;
+    datePointerId = null;
+    modeBtn.classList.remove('pressed');
+  }
+  function endDatePress(e) {
+    if (e.pointerId !== datePointerId) return;
+    const tapped = e.type === 'pointerup' && dateHoldTimer !== null;
+    clearDatePress();
+    if (tapped) configureDateTimeTarget('new');
+  }
+  modeBtn.addEventListener('pointerup', endDatePress);
+  modeBtn.addEventListener('pointercancel', endDatePress);
+  modeBtn.addEventListener('pointerleave', endDatePress);
+  window.addEventListener('blur', clearDatePress);
+
+  // Keyboard and assistive clicks have no preceding pointer gesture. Ignore
+  // the browser's follow-up click after a touch, even after a long hold.
+  function clickOnly(e) {
+    return !window.PointerEvent || (e.detail === 0 && !e.pointerType);
+  }
+  historyBtn.addEventListener('click', (e) => { if (clickOnly(e)) configureTargetFromScreen('classic'); });
+  modeBtn.addEventListener('click', (e) => { if (clickOnly(e)) configureDateTimeTarget('new'); });
 
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -945,6 +952,12 @@
 
   // Keyboard support (handy on desktop).
   document.addEventListener('keydown', (e) => {
+    // Let Enter activate a focused shortcut without first evaluating the
+    // minute offset. During a sum it should only act as equals.
+    if (e.key === 'Enter' && (e.target === modeBtn || e.target === historyBtn)) {
+      if (!sumInProgress()) return;
+      e.preventDefault();
+    }
     const map = { Enter: '=', '=': '=', Backspace: 'bs', Escape: 'clear', '%': 'percent', x: '*', X: '*' };
     const key = map[e.key] || e.key;
     if (/^[0-9.+\-*\/=]$/.test(key) || key === 'clear' || key === 'percent' || key === 'bs') press(key);
@@ -1197,8 +1210,7 @@
     // Never on the first install, and never mid-sum or mid-force.
     const hadController = !!navigator.serviceWorker.controller;
     let updateWaiting = false;
-    const idle = () => !secret.armed && !pending() && entry === null &&
-      !newTrick.active && !newTrick.ready;
+    const idle = () => !sumInProgress() && entry === null && datePointerId === null;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadController) return;
       if (!keyPressedSinceLaunch && idle()) location.reload();
